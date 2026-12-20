@@ -96,11 +96,16 @@
   }
   .meta{
     display:flex;
+    flex-direction:column;
+    gap:8px;
+    padding:12px 14px 14px;
+    border-top:1px solid var(--line);
+  }
+  .meta-top{
+    display:flex;
     align-items:center;
     justify-content:space-between;
     gap:8px;
-    padding:12px 14px;
-    border-top:1px solid var(--line);
   }
   .id{
     font-size:1rem;
@@ -128,6 +133,17 @@
     background:rgba(123,140,255,.2);
     color:#fff;
   }
+  .page-count{
+    font-size:.75rem;
+    letter-spacing:.06em;
+    color:var(--muted);
+    text-transform:uppercase;
+    font-weight:600;
+  }
+  .page-count strong{
+    color:var(--accent);
+    font-weight:800;
+  }
   footer{
     margin-top:52px;
     padding-top:22px;
@@ -153,7 +169,13 @@
   <footer>Digital Age Reflections · PDF Matrix</footer>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
+  if (window.pdfjsLib) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  }
+
   const STUDENTS = [
     "50291","50296","50307","50320","50323","50325","50331","50332","50334","50335",
     "50342","50343","50344","50358","52881","52882","52883","52884","52885","52886",
@@ -189,9 +211,12 @@
     });
     thumb.appendChild(frame);
 
-    // Meta row with ID + link
+    // Meta block: ID + link on top row, page count on bottom row
     const meta = document.createElement('div');
     meta.className = 'meta';
+
+    const metaTop = document.createElement('div');
+    metaTop.className = 'meta-top';
 
     const idEl = document.createElement('span');
     idEl.className = 'id';
@@ -204,11 +229,38 @@
     link.rel = 'noopener noreferrer';
     link.textContent = 'Open PDF ↗';
 
-    meta.append(idEl, link);
+    metaTop.append(idEl, link);
+
+    const pageCountEl = document.createElement('div');
+    pageCountEl.className = 'page-count';
+    pageCountEl.textContent = 'Loading pages…';
+
+    meta.append(metaTop, pageCountEl);
 
     card.append(thumb, meta);
     root.appendChild(card);
+
+    // Fetch the page count via PDF.js
+    loadPageCount(pdfPath, pageCountEl);
   });
+
+  /* ---------- PAGE COUNT LOADER ---------- */
+  async function loadPageCount(pdfPath, el) {
+    if (!window.pdfjsLib) {
+      el.textContent = 'Page count unavailable';
+      return;
+    }
+    try {
+      const loadingTask = pdfjsLib.getDocument(pdfPath);
+      const doc = await loadingTask.promise;
+      const n = doc.numPages;
+      el.innerHTML = `<strong>${n}</strong> ${n === 1 ? 'page' : 'pages'}`;
+      // Free the document to save memory
+      doc.destroy();
+    } catch (err) {
+      el.textContent = 'Page count unavailable';
+    }
+  }
 </script>
 </body>
 </html>
